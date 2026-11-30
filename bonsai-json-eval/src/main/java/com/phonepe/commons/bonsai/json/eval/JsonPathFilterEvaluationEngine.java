@@ -123,7 +123,7 @@ public class JsonPathFilterEvaluationEngine<C extends JsonEvalContext, F> implem
 
     @Override
     public Boolean visit(MissingFilter filter) {
-        List<Object> values = context.documentContext().read(filter.getField(), OBJECT_TYPE_REF);
+        List<Object> values = JsonPathReader.read(context.documentContext(), filter.getField(), OBJECT_TYPE_REF, Object.class);
         if (log.isTraceEnabled()) {
             log.trace(BONSAI_FILTER_VALUES_DOCUMENT_LOG_STR, context.id(), filter.getField(), values,
                       context.documentContext().json());
@@ -152,7 +152,7 @@ public class JsonPathFilterEvaluationEngine<C extends JsonEvalContext, F> implem
 
     @Override
     public Boolean visit(ExistsFilter filter) {
-        List<Object> values = context.documentContext().read(filter.getField(), OBJECT_TYPE_REF);
+        List<Object> values = JsonPathReader.read(context.documentContext(), filter.getField(), OBJECT_TYPE_REF, Object.class);
         if (log.isTraceEnabled()) {
             log.trace(BONSAI_FILTER_VALUES_DOCUMENT_LOG_STR, context.id(), filter.getField(), values,
                       context.documentContext().json());
@@ -230,7 +230,8 @@ public class JsonPathFilterEvaluationEngine<C extends JsonEvalContext, F> implem
     }
 
     private <T> List<T> readContextValues(Filter filter, TypeRef<List<T>> typeRef) {
-        List<T> values = context.documentContext().read(filter.getField(), typeRef);
+        List<T> values = JsonPathReader.read(context.documentContext(), filter.getField(), typeRef,
+                                             elementType(typeRef));
         if (log.isTraceEnabled()) {
             log.trace(BONSAI_FILTER_VALUES_DOCUMENT_LOG_STR, context.id(), filter.getField(), values,
                       context.documentContext().json());
@@ -268,6 +269,16 @@ public class JsonPathFilterEvaluationEngine<C extends JsonEvalContext, F> implem
                                        Predicate<T> predicate) {
         List<T> nonNullValues = readContextValues(filter, typeRef);
         return isNotEmpty(nonNullValues) && nonNullValues.stream().filter(Objects::nonNull).noneMatch(predicate);
+    }
+
+    private static Class<?> elementType(TypeRef<?> typeRef) {
+        if (typeRef == NUMBER_TYPE_REF) {
+            return Number.class;
+        }
+        if (typeRef == STRING_TYPE_REF) {
+            return String.class;
+        }
+        return Object.class;
     }
 
     private <T> boolean isNotEmpty(List<T> nonNullValues) {
